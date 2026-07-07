@@ -1,7 +1,6 @@
 package com.flightbooking.service;
 
 import com.flightbooking.exception.FlightNotFoundException;
-import com.flightbooking.exception.InsufficientSeatsException;
 import com.flightbooking.model.Booking;
 import com.flightbooking.model.Flight;
 import com.flightbooking.repository.BookingRepository;
@@ -33,11 +32,10 @@ public class BookingService {
         Flight flight = flightRepository.findByFlightNumber(flightNumber)
                 .orElseThrow(() -> new FlightNotFoundException(flightNumber));
 
-        if (!flight.reserve(seats)) {
-            throw new InsufficientSeatsException(flightNumber, seats, flight.getAvailableSeats());
-        }
+        // Atomic; throws InsufficientSeatsException if the flight cannot fit the request.
+        flight.reserve(seats);
 
-        Booking booking = new Booking(flightNumber, passengerName, seats);
+        Booking booking = new Booking(flightNumber, passengerName.trim(), seats);
         return bookingRepository.save(booking);
     }
 }

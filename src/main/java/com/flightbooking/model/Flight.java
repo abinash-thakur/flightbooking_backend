@@ -1,5 +1,7 @@
 package com.flightbooking.model;
 
+import com.flightbooking.exception.InsufficientSeatsException;
+
 /**
  * A flight with a fixed seating capacity. Held in memory only.
  *
@@ -25,17 +27,20 @@ public class Flight {
     }
 
     /**
-     * Atomically reserves {@code seats} if enough are available.
+     * Atomically reserves {@code seats}. The availability check, the decrement,
+     * and the failure reporting all happen under the same lock, so the flight
+     * can never be overbooked and the {@code available} count carried by a
+     * thrown {@link InsufficientSeatsException} is always consistent with the
+     * check that rejected the request (no read-outside-the-lock race).
      *
-     * @return {@code true} if the reservation succeeded, {@code false} if there
-     *         were not enough seats (nothing is changed in that case).
+     * @throws InsufficientSeatsException if there are not enough seats
+     *         (nothing is changed in that case)
      */
-    public synchronized boolean reserve(int seats) {
+    public synchronized void reserve(int seats) {
         if (seats <= 0 || seats > availableSeats) {
-            return false;
+            throw new InsufficientSeatsException(flightNumber, seats, availableSeats);
         }
         availableSeats -= seats;
-        return true;
     }
 
     public String getFlightNumber() {
